@@ -1,3 +1,7 @@
+> **prodbyxiouh edition.** This copy is developed by **prodbyxiouh**. It is based on
+> [SSARecomp](https://github.com/tsapZ/SSARecomp) by tsapZ, which most of the code and the text below come from (see
+> [Credits](#credits)). "I" below is tsapZ. Report problems with this edition to prodbyxiouh, not to tsapZ.
+
 <div align="center">
 
 <img src=".github/images/banner.png" alt="Skylanders: Spyro's Adventure, recompiled" width="100%">

@@ -382,7 +382,7 @@ class SsarecompApp : public rex::ReXApp {
 
   void OnCreateDialogs(rex::ui::ImGuiDrawer* drawer) override {
     // The game's name in the title bar, the taskbar and Alt+Tab, not the program's and the SDK's version.
-    if (window()) window()->SetTitle(SKYLANDERS_GAME_TITLE);
+    if (window()) window()->SetTitle(SKYLANDERS_GAME_TITLE " | prodbyxiouh edition");
     skylanders::RegisterPortalMenu(drawer, &app_context(), immediate_drawer());
     // The Skylander stays on while the portal menu is open and comes off only when another Skylander is picked: lifted
     // at the menu's start, a magic item swap put it back on and the game played its arrival again (Core of Light
