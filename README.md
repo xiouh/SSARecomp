@@ -195,13 +195,6 @@ I wanted to play the Xbox 360 Skylanders games on my PC with just a controller, 
 with a nicer picture. That's really all it is: a private fan project. It's public in case someone
 else wants the same.
 
-## How it was made
-
-To be upfront about it: almost all of the code here was written by [Claude](https://claude.ai) in
-Claude Code, the recompile setup, the fixes, the portal menu, the launcher and the installer, and
-most of the docs too. I decided what to build, said what was broken and played the games a lot. If
-AI-made projects aren't your thing, that's fair.
-
 <br>
 
 ## For developers
