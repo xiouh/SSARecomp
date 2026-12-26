@@ -46,6 +46,8 @@
 #include <rex/ppc/context.h>
 #include <rex/system/kernel_state.h>
 
+#include "hooks/scout_hook.h"
+
 namespace {
 
 constexpr uint32_t kListSentinel = 0x82B5FAAC;
@@ -59,7 +61,12 @@ constexpr uint32_t kImageEnd = 0x83000000;
 
 // At the start of sub_822895E0 (return_on_true): true when there is no list to walk.
 bool NullObjectListHook(PPCRegister& r3) {
-  if (r3.u32 != 0) return false;
+  if (r3.u32 != 0) {
+    // What is in the list, while SkyLink's "both have the game" is being worked out (scout_hook.cpp): off unless
+    // together_scout, and a sample twice a second at most.
+    ssarecomp::ScoutObjectList(rex::system::kernel_state()->memory()->virtual_membase(), r3.u32);
+    return false;
+  }
   uint8_t* base = rex::system::kernel_state()->memory()->virtual_membase();
   rex::memory::store_and_swap<uint32_t>(base + kCurrentNode, kListSentinel);
   static std::atomic<int> logged{0};

@@ -216,6 +216,8 @@ uint32_t PlayerNumber(uint32_t user) { return user == 3 ? 3 : user == 2 ? 4 : us
 
 bool AnyPlayerHeld() { return AnySeat(); }
 
+std::string RunLua(PPCContext& ctx, uint8_t* base, const std::string& code) { return RunChunk(ctx, base, code); }
+
 std::string PutPlayerAt(PPCContext& ctx, uint8_t* base, uint32_t user, float x, float y, float z) {
   return RunChunk(ctx, base, fmt::format("local got, p = pcall(player_obj, {}) "
                                          "if not got or not p then return 'no such player' end "

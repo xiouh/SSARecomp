@@ -36,6 +36,7 @@
 #include "hooks/extras.h"
 #include "hooks/free_camera_hook.h"
 #include "hooks/gather_hook.h"
+#include "hooks/scout_hook.h"
 #include "hooks/together_hook.h"
 #include "hooks/where_hook.h"
 #include "portal/save_medals.h"
@@ -326,6 +327,8 @@ REX_HOOK_RAW(sub_8280A008) {
   ssarecomp::GatherFrame(ctx, base);
   // SkyLink's "Both have the game": player 1 for the friend's game, the friend's Skylander in place here.
   ssarecomp::TogetherFrame(ctx, base);
+  // What the game's objects are, while that is being worked out (scout_hook.cpp): off unless together_scout.
+  ssarecomp::ScoutFrame(ctx, base);
 #if defined(SKYLANDERS_DEVKIT)
   // The developer kit (a private test build only) does its per-frame work here as well.
   DevKitFrame(ctx, base);

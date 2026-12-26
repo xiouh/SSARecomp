@@ -44,6 +44,10 @@ void RequestExtraToPlace(uint32_t user, float x, float y, float z);
 // checks for play.
 std::string PutPlayerAt(PPCContext& ctx, uint8_t* base, uint32_t user, float x, float y, float z);
 
+// Runs a chunk in the game's own Lua and gives back its one result as text, for looking at what the level scripts can
+// reach (scout_hook.cpp). From GatherFrame's place in the frame only, on the game thread.
+std::string RunLua(PPCContext& ctx, uint8_t* base, const std::string& code);
+
 // Whether player 3 or 4 is held in a cannon or on a ride (extra_seats.cpp).
 bool AnyPlayerHeld();
 
