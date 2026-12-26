@@ -214,6 +214,16 @@ uint32_t PlayerNumber(uint32_t user) { return user == 3 ? 3 : user == 2 ? 4 : us
 
 }  // namespace
 
+bool AnyPlayerHeld() { return AnySeat(); }
+
+std::string PutPlayerAt(PPCContext& ctx, uint8_t* base, uint32_t user, float x, float y, float z) {
+  return RunChunk(ctx, base, fmt::format("local got, p = pcall(player_obj, {}) "
+                                         "if not got or not p then return 'no such player' end "
+                                         "p.position({:.3f}, {:.3f}, {:.3f}) "
+                                         "return 'done'",
+                                         user, x, y, z));
+}
+
 void InstallGather() {
   using skylanders::menu_input::ButtonAction;
   // No entries without a third player, so Back and L3 aren't kept back from the game for it then.

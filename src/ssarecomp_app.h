@@ -30,6 +30,7 @@
 #include "hooks/ultrawide_hook.h"
 #include "hooks/free_camera_hook.h"
 #include "hooks/gather_hook.h"
+#include "hooks/together_hook.h"
 #include "hooks/where_hook.h"
 #include "game/game_text.h"
 #include "game/hats.h"
@@ -233,6 +234,8 @@ class SsarecompApp : public rex::ReXApp {
     ssarecomp::InstallWhere(game_data_root_, user_data_root());
     // The free camera (free_camera, off by default) reads the right stick (free_camera_hook.cpp).
     ssarecomp::InstallFreeCamera(runtime()->input_system());
+    // SkyLink's "Both have the game" (together_hook.cpp).
+    ssarecomp::InstallTogether(runtime()->input_system());
     // The achievements list (F7, F4 > Spiel > Erfolge); the kernel's list exists from launch on.
     skylanders::RegisterAchievementsMenu(
         imgui_drawer(), immediate_drawer(), &app_context(), runtime(),

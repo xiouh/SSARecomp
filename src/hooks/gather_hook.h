@@ -4,6 +4,7 @@
 
 #include <cstdint>
 #include <optional>
+#include <string>
 
 #include <rex/ppc/context.h>
 
@@ -37,5 +38,13 @@ void RequestExtraAside(uint32_t user);
 // An extra player (by his control user) to this place, at the next frame's GatherFrame, also in a cutscene
 // (extra_players_hook.cpp part 48: a scene let him sink). From the game thread.
 void RequestExtraToPlace(uint32_t user, float x, float y, float z);
+
+// A user's Skylander to this place at once, through the game's own Lua; "done", or what went wrong (together_hook.cpp: the
+// friend's in "Both have the game"). From GatherFrame's place in the frame only, on the game thread, with the caller's
+// checks for play.
+std::string PutPlayerAt(PPCContext& ctx, uint8_t* base, uint32_t user, float x, float y, float z);
+
+// Whether player 3 or 4 is held in a cannon or on a ride (extra_seats.cpp).
+bool AnyPlayerHeld();
 
 }  // namespace ssarecomp

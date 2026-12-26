@@ -1,6 +1,9 @@
 > **prodbyxiouh edition.** This copy is developed by **prodbyxiouh**. It is based on
 > [SSARecomp](https://github.com/tsapZ/SSARecomp) by tsapZ, which most of the code and the text below come from (see
 > [Credits](#credits)). "I" below is tsapZ. Report problems with this edition to prodbyxiouh, not to tsapZ.
+>
+> **Only in this edition:** the port's half of "Both have the game" in [SkyLink](https://github.com/xiouh/SkyLink) (experimental):
+> two PCs each run their own game and play together (`src/hooks/together_hook.cpp`).
 
 <div align="center">
 
