@@ -10,6 +10,7 @@
 // The two games don't run in step, so the friend's Skylander drifts from where the friend has it. TogetherDrift says when
 // it is put right; that goes through the game's own Lua position(), as Gather does (gather_hook.cpp).
 
+#include <cstddef>
 #include <cstring>
 #include <optional>
 #include <string>
@@ -31,6 +32,7 @@
 #include "portal/figure_file.h"
 #include "portal/network_figures.h"
 #include "portal/software/software_portal.h"
+#include "portal_rex/portal_menu.h"
 #include "portal_rex/portal_rex.h"
 
 #if REX_PLATFORM_WIN32
@@ -94,21 +96,62 @@ std::optional<skylanders::portal::FigureData> OwnFigure() {
   return std::nullopt;
 }
 
+// SkyLink makes the shared part and writes its version into it; the game only opens it, so the two have to agree on
+// that version. Read the magic and the version on their own before the rest of it: a newer SkyLink makes a bigger
+// block, so asking for the whole of an older one fails on the spot and a check inside it never runs. That is what used
+// to happen -- "both have the game" quietly did nothing, with nothing in the log to say why. The two words are the
+// first in the block and don't move. SkyLink 0.9.0 raised the version from 1 to 2 for the shared chests and treasure.
+static_assert(offsetof(skylink::TogetherBlock, magic) == 0 &&
+              offsetof(skylink::TogetherBlock, version) == sizeof(uint32_t));
+
 bool Find() {
   static int wait = 0;
+  static bool said = false;  // the same complaint once, not once a second
   if (g_block) return true;
   if (wait-- > 0) return false;
   wait = 60;
   const HANDLE mapping = OpenFileMappingW(FILE_MAP_READ | FILE_MAP_WRITE, FALSE, skylink::kTogetherName);
-  if (!mapping) return false;
+  if (!mapping) return false;  // SkyLink isn't playing together: the ordinary case, nothing to report
+
+  uint32_t head[2] = {};
+  if (void* peek = MapViewOfFile(mapping, FILE_MAP_READ, 0, 0, sizeof(head))) {
+    std::memcpy(head, peek, sizeof(head));
+    UnmapViewOfFile(peek);
+  }
+  if (head[0] != skylink::kTogetherMagic) {  // SkyLink hasn't filled it in yet: look again in a second
+    CloseHandle(mapping);
+    return false;
+  }
+  if (head[1] != skylink::kTogetherVersion) {
+    if (!said) {
+      said = true;
+      const bool launcher_behind = head[1] < skylink::kTogetherVersion;
+      REXLOG_ERROR(
+          "SkyLink: both have the game is off. SkyLink shares version {} of the shared part and this game wants {}, so "
+          "the two can't play along. Build the {} again ({}), and the friend's PC as well.",
+          head[1], skylink::kTogetherVersion, launcher_behind ? "launcher" : "game",
+          launcher_behind ? "SkyLink's build.bat" : "just build-release");
+      skylanders::PostPortalToast("SkyLink and the game are different versions. Please build both again.",
+                                  "SkyLink und das Spiel haben verschiedene Versionen. Bitte beide neu bauen.", 8.0f);
+    }
+    CloseHandle(mapping);
+    return false;
+  }
+
   auto* view = static_cast<skylink::TogetherBlock*>(
       MapViewOfFile(mapping, FILE_MAP_READ | FILE_MAP_WRITE, 0, 0, sizeof(skylink::TogetherBlock)));
-  if (view && view->magic == skylink::kTogetherMagic && view->version == skylink::kTogetherVersion) {
+  if (view) {
     g_block = view;  // the mapping stays open for as long as the game runs
     REXLOG_INFO("SkyLink: both have the game, the shared part is there");
     return true;
   }
-  if (view) UnmapViewOfFile(view);
+  if (!said) {
+    said = true;
+    REXLOG_ERROR(
+        "SkyLink: both have the game is off. The shared part says version {}, which is the one this game wants, but "
+        "its {} bytes couldn't be read (Windows error {}).",
+        head[1], sizeof(skylink::TogetherBlock), GetLastError());
+  }
   CloseHandle(mapping);
   return false;
 }

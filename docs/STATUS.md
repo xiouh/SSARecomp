@@ -1034,3 +1034,7 @@ above and docs/roadmap.md.
 ## 2026-12-26: the same chests and treasure in both games
 
 - SkyLink's "Both have the game": a chest, gem or coin one player takes is gone in the other's game too (`together_loot`, on by default). The level's own names say which piece it is, the game's own scripts find and remove it, and SkyLink carries the names over the link until the other side has them (docs/both-have-the-game.md)
+
+## 2026-12-26: when the launcher and the game don't match
+
+- "Both have the game" says why it is off instead of doing nothing: with a SkyLink whose shared block is another version, the game now names both versions and which side to build again, in the log and as a message on the screen. The version is read on its own before the rest of the block, because a newer SkyLink makes a bigger one and asking for all of it used to fail before any check ran (docs/both-have-the-game.md)

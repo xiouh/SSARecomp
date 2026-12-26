@@ -70,6 +70,23 @@ The limits to be honest about:
 - `level_switch("level_001")` answers true but leaves the game on a black screen, so there is no shortcut into a level
   for testing; a test run has to play its way in.
 
+## When the launcher and the game don't match
+
+SkyLink makes the shared part and writes a version number into it; the game only opens it, and the two have to agree.
+0.9.0 raised that number from 1 to 2 to make room for the loot, so a game and a launcher from either side of it can't
+play along -- and both PCs have to be built again, the launcher with `build.bat` and the game with `just build-release`.
+
+The game now says so, once, in the log and on the screen:
+
+    SkyLink: both have the game is off. SkyLink shares version 1 of the shared part and this game
+    wants 2, so the two can't play along. Build the launcher again (SkyLink's build.bat), and the
+    friend's PC as well.
+
+It used to say nothing at all. The version sat inside the block, and a newer SkyLink makes a *bigger* block, so asking
+Windows for the whole of an older one failed on the spot and the check inside it never ran: "Both have the game" simply
+did nothing, with no reason anywhere. The magic word and the version are the first two words of the block and don't
+move, so they are read on their own first, before the rest of it.
+
 ## How to look again
 
     ssarecompiled.exe --together_scout=true --together_scout_find=Barrel_1_,Barrel_10_
