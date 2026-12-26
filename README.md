@@ -51,8 +51,6 @@ comes with this project.
 
 **Is it safe?** All of the source is here on GitHub. The setup isn't signed, so Windows may warn before it runs ([what to click](#getting-started)).
 
-**Was AI used?** Yes, almost all of the code was written with Claude; see [How it was made](#how-it-was-made).
-
 ## Getting started
 
 **The easy way:** install [Core of Light](https://github.com/tsapZ/SkylandersCoreOfLight/releases)
