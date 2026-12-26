@@ -89,6 +89,7 @@ set(SSARECOMP_SOURCES
     src/hooks/free_camera_hook.cpp
     src/hooks/gather_hook.cpp
     src/hooks/where_hook.cpp
+    src/hooks/loot_hook.cpp
     src/hooks/together_hook.cpp
     src/hooks/scout_hook.cpp
     src/hooks/anim_race_guard_hook.cpp

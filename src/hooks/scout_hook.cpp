@@ -22,8 +22,11 @@
 #include <chrono>
 #include <cmath>
 #include <cstdint>
+#include <cstdio>
 #include <cstring>
+#include <fstream>
 #include <mutex>
+#include <sstream>
 
 #include <windows.h>
 
@@ -42,6 +45,13 @@
 REXCVAR_DEFINE_STRING(together_scout_find, "", "Extras",
                       "A level object's name for together_scout to ask the game's own scripts about, e.g. "
                       "Civilian_Balloon_1_ in the hub; empty for none");
+REXCVAR_DEFINE_STRING(together_scout_take, "", "Extras",
+                      "A piece of loot's name for together_scout to put player 1 on top of, again and again, to see "
+                      "whether taking it makes the name go away: that is how one game would notice");
+REXCVAR_DEFINE_STRING(together_scout_lua, "", "Extras",
+                      "A file with Lua for together_scout to run once in each level, after the level's own scripts are "
+                      "going. It runs in the game's state with `f` as the level's object(name) and `env` as an object "
+                      "script's world; what it returns is written to the log");
 REXCVAR_DEFINE_BOOL(together_scout_delete, false, "Extras",
                     "Once a level, together_scout takes the first object of together_scout_find away with the game's "
                     "own delete(), to see whether one game can be told what the other did to it");
@@ -178,7 +188,9 @@ double g_next_walk = 0;  // the list is sampled, not followed on every call
 std::unordered_set<uint32_t> g_named;  // classes already looked at for a name
 uint32_t g_defeated = 0, g_level = 0;
 std::vector<std::string> g_probes;  // what to ask the game's Lua, one a frame
-bool g_went = false;    // the one level change has been asked for
+bool g_went = false;
+double g_take_at = 0;   // the next try at standing on the loot
+int g_takes = 0;        // how many tries so far    // the one level change has been asked for
 double g_probe_at = 0;              // not before the level has settled
 double g_next_summary = 0;
 bool g_said_hello = false;
@@ -293,6 +305,18 @@ void MakeProbes() {
     g_probes.push_back("local ok, e = pcall(level_switch, '" + go + "') "
                        "return 'level_switch(" + go + "): ' .. tostring(ok) .. ' ' .. tostring(e)");
   }
+  // Anything to ask this time, without a new build.
+  const std::string own = REXCVAR_GET(together_scout_lua);
+  if (!own.empty()) {
+    std::ifstream file(own, std::ios::binary);
+    if (file) {
+      std::ostringstream text;
+      text << file.rdbuf();
+      g_probes.push_back(script + text.str());
+    } else {
+      REXLOG_WARN("Scout: can't read {}", own);
+    }
+  }
   for (int page = 0; page < 4; ++page) {
     g_probes.push_back(script +
                        "local t = {} for k in pairs(env) do if type(k) == 'string' then t[#t + 1] = k end end "
@@ -383,6 +407,8 @@ void ScoutFrame(PPCContext& ctx, uint8_t* base) {
     g_before.clear();
     g_next_summary = 0;
     MakeProbes();
+    g_take_at = Now() + 20.0;
+    g_takes = 0;
     g_probe_at = Now() + 12.0;  // after the level has settled, and the scripts are running
     REXLOG_INFO("Scout: level {:08X}", level);
   }
@@ -415,6 +441,39 @@ void ScoutFrame(PPCContext& ctx, uint8_t* base) {
       g_probes.erase(g_probes.begin());
       if (answer.rfind("level_switch", 0) == 0) g_went = true;
       REXLOG_INFO("Scout: the game's scripts say: {}", answer);
+    }
+  }
+  const std::string take = REXCVAR_GET(together_scout_take);
+  if (!take.empty() && g_probes.empty() && now >= g_take_at && g_takes < 40 && g_level != 0) {
+    g_take_at = now + 2.5;
+    ++g_takes;
+    const std::string where =
+        "local f for _, v in pairs(debug.getregistry()) do if type(v) == 'thread' then "
+        "local e = debug.getfenv(v) if type(e) == 'table' and rawget(e, 'object') then f = rawget(e, 'object') break end "
+        "end end if not f then return 'no object script running' end "
+        "local ok, o = pcall(f, '" + take + "') if not ok or not o then return 'gone' end "
+        "local ok2, x, y, z = pcall(function() return o.position() end) "
+        "if not ok2 or type(x) ~= 'number' then return 'no place' end "
+        "return x .. ' ' .. y .. ' ' .. z";
+    const std::string answer = RunLua(ctx, base, where);
+    float x = 0, y = 0, z = 0;
+    if (std::sscanf(answer.c_str(), "%f %f %f", &x, &y, &z) == 3) {
+      // Right on top of it, so a step or a swing reaches it.
+      const std::string moved = PutPlayerAt(ctx, base, 0, x, y, z + 0.5f);
+      if (moved != "done") {
+        --g_takes;  // nobody to move yet: the level is still coming up
+        g_take_at = now + 1.0;
+        static double said = 0;
+        if (now >= said) {
+          said = now + 15.0;
+          REXLOG_INFO("Scout: waiting for player 1 before standing on {} ({})", take, moved);
+        }
+        return;
+      }
+      REXLOG_INFO("Scout: {} is still there at {:.2f} {:.2f} {:.2f}; player 1 put on it", take, x, y, z);
+    } else {
+      REXLOG_INFO("Scout: {} after {} tries: {}", take, g_takes, answer);
+      if (answer == "gone") g_takes = 99;  // that is the answer: taking it took the name away
     }
   }
   if (now >= g_next_summary) {

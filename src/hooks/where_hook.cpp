@@ -240,6 +240,11 @@ std::optional<std::vector<std::string>> GemsInSave(const std::filesystem::path&,
 
 namespace ssarecomp {
 
+std::string LevelNameOf(uint32_t hash) {
+  const auto it = g_names.find(hash);
+  return it == g_names.end() ? std::string() : it->second;
+}
+
 bool InLevel(uint8_t* base) {
   static const uint32_t front_end = Crc32("FrontEnd");
   return Load32(base, kGameState) == 2 && Load32(base, kCurrentLevel) != front_end;

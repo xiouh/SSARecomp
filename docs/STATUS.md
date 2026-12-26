@@ -1030,3 +1030,7 @@ above and docs/roadmap.md.
 ## 2026-12-26: what two copies could share
 
 - A watcher for "Both have the game" (`--together_scout=true`, watch-only): in a running level the game's own scripts find an object by the name it has in the level file, say where it is and whether it is alive, and take it away again; placed enemies, chests and loot are all named (docs/both-have-the-game.md)
+
+## 2026-12-26: the same chests and treasure in both games
+
+- SkyLink's "Both have the game": a chest, gem or coin one player takes is gone in the other's game too (`together_loot`, on by default). The level's own names say which piece it is, the game's own scripts find and remove it, and SkyLink carries the names over the link until the other side has them (docs/both-have-the-game.md)

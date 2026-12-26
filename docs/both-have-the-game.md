@@ -42,34 +42,42 @@ In the Ruins, with the game running: `Barrel_1_` was there and `alive()` was tru
 away; `object("Barrel_1_")` then gave nothing while `Barrel_10_` and `Barrel_11_` were still there.
 That is both halves of a shared event, in the game's own words.
 
-## What that means for sharing
+## What is shared now
 
-Sharing the enemies themselves is out: the game runs on real time (`wait = wait + dt` in its own
-scripts) at whatever frame rate each PC manages, so two copies of the same fight drift apart in
-seconds, and there is no way to hand one game's enemy positions to the other without running the
-whole fight twice.
+`src/hooks/loot_hook.cpp` shares the gold, and nothing else (`together_loot`, on by default):
 
-Sharing the *events* fits what the game gives:
+- When a level starts, the level's own `mission.str` is unpacked on a thread of its own and every name in it that is a
+  chest, gem, coin, nugget or moneybag is kept in `<user data>\cache\loot_<Level_001>.txt`, so it is read once ever.
+- The game is then asked which of those names it really holds, and from then on about 25 of them four times a second,
+  through its own `object(name)`. A name the level no longer finds is one this player has taken.
+- That name goes into the shared block (`together_block.h`: each side has a ring of its last 32 events, with the level
+  it belongs to), SkyLink sends it over the link as a `kLoot` message and sends it again until the friend says they have
+  it, and the friend's game calls `delete()` on that name. A piece taken this way is struck off the list there, so
+  nobody tells anybody about the same piece twice.
 
-- Each game watches the named objects it cares about (`alive()`, or whether `object(name)` still
-  finds them) and sends "this one is gone" over the link.
-- The other game calls `delete()` on that name, so the chest, the gem or the enemy goes away there too.
-- Loot the friend picked up can be taken away the same way, and `spawnPlacedLoot` can put something
-  back.
+What is left alone on purpose: keys, Soul Gems, story tablets, food, hats and Legendary Treasures. Taking one of those
+away would rob the friend of something they need or can only get once, so each player keeps their own.
 
 The limits to be honest about:
 
-- An enemy would **vanish** on the friend's screen, not die: no death animation, no loot of its own,
-  no XP there. Whether that is better than the drift is a judgement call, and it should be a setting.
-- Enemies that come out of a spawner (`EnemySpawner01`) have no name in the level file, so they can
-  only be left out.
-- `level_switch("level_001")` answers true but leaves the game on a black screen, so there is no
-  shortcut into a level for testing; a test run has to play its way in.
+- It only holds while you are both **in the same level**. What one of you takes while the other is elsewhere is not
+  waiting for them when they get there.
+- Only what the level itself places is shared. Gold that falls out of a barrel or a chest is made as it falls, has no
+  name of its own, and is each game's own.
+- Enemies are not shared. The same way would work -- a defeated enemy's name, and `delete()` on the other side -- but
+  the friend would see it vanish rather than die: no death, no loot of its own, no XP there.
+- Enemies that come out of a spawner (`EnemySpawner01`) have no name in the level file at all.
+- `level_switch("level_001")` answers true but leaves the game on a black screen, so there is no shortcut into a level
+  for testing; a test run has to play its way in.
 
 ## How to look again
 
     ssarecompiled.exe --together_scout=true --together_scout_find=Barrel_1_,Barrel_10_
     ssarecompiled.exe --together_scout=true --together_scout_find=Barrel_1_ --together_scout_delete=true
+    ssarecompiled.exe --together_scout=true --together_scout_take=Chest_1_
+    ssarecompiled.exe --together_scout=true --together_scout_lua=<a file of Lua>
 
-The first asks the running level about those names and writes what it finds to the log; the second
-also takes the first one away. Both do nothing at all unless `together_scout` is on.
+The first asks the running level about those names and writes what it finds to the log; the second also takes the first
+one away; the third puts player 1 on top of that one, again and again, to see whether taking it makes the name go away;
+the last runs a file of your own in the game's Lua once a level, with `f` as the level's `object(name)`. All of them do
+nothing at all unless `together_scout` is on.

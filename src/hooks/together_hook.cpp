@@ -13,6 +13,7 @@
 #include <cstring>
 #include <optional>
 #include <string>
+#include <vector>
 
 #include <rex/hook.h>
 #include <rex/input/input_system.h>
@@ -22,6 +23,7 @@
 
 #include "game/portal_prompt_watch.h"
 #include "hooks/gather_hook.h"
+#include "hooks/loot_hook.h"
 #include "hooks/together_block.h"
 #include "hooks/together_hook.h"
 #include "hooks/where_hook.h"
@@ -157,6 +159,33 @@ void TogetherFrame(PPCContext& ctx, uint8_t* base) {
   }
   mine.heartbeat_ms = now;
 
+  // The friend, as SkyLink wrote them last. Taken in the middle of a write: the next frame.
+  skylink::TogetherSide theirs;
+  bool theirs_read = false;
+  {
+    auto* their_sequence = reinterpret_cast<volatile LONG*>(&g_block->theirs.sequence);
+    const LONG before = *their_sequence;
+    MemoryBarrier();
+    std::memcpy(&theirs, &g_block->theirs, sizeof(theirs));
+    MemoryBarrier();
+    theirs_read = !(before & 1) && before == *their_sequence;
+  }
+
+  // The chests and treasure both worlds hold (loot_hook.cpp): what the friend took is taken here too, and what this
+  // game's player takes goes out as an event of this side's for SkyLink to carry over.
+  static uint32_t seen_events = 0;
+  std::vector<std::string> take, lost;
+  if (theirs_read && mine.level != 0) {
+    for (uint32_t n = skylink::TogetherEventFrom(theirs, seen_events); n != theirs.event_count; ++n) {
+      const skylink::TogetherEvent& event = skylink::TogetherEventAt(theirs, n);
+      if (event.level != mine.level) continue;
+      take.emplace_back(event.name, strnlen(event.name, skylink::kTogetherEventName));
+    }
+    seen_events = theirs.event_count;
+  }
+  LootFrame(ctx, base, in_level ? mine.level : 0, take, lost);
+  for (const std::string& name : lost) skylink::TogetherEventPut(mine, mine.level, name.c_str());
+
   auto* sequence = reinterpret_cast<volatile LONG*>(&g_block->mine.sequence);
   const LONG writing = LONG((uint32_t(*sequence) + 1) | 1);
   InterlockedExchange(sequence, writing);
@@ -164,14 +193,7 @@ void TogetherFrame(PPCContext& ctx, uint8_t* base) {
   std::memcpy(&g_block->mine, &mine, sizeof(mine));
   InterlockedExchange(sequence, LONG(uint32_t(writing) + 1));
 
-  // The friend, as SkyLink wrote them last. Taken in the middle of a write: the next frame.
-  skylink::TogetherSide theirs;
-  auto* their_sequence = reinterpret_cast<volatile LONG*>(&g_block->theirs.sequence);
-  const LONG before = *their_sequence;
-  MemoryBarrier();
-  std::memcpy(&theirs, &g_block->theirs, sizeof(theirs));
-  MemoryBarrier();
-  if ((before & 1) || before != *their_sequence) return;
+  if (!theirs_read) return;
   constexpr uint32_t kNoMoves = skylink::kTogetherScene | skylink::kTogetherHeld;
   if (!skylink::TogetherFresh(theirs, now) || !skylink::TogetherSame(mine, theirs) || !placed || !other ||
       !(theirs.flags & skylink::kTogetherPlaced) || ((mine.flags | theirs.flags) & kNoMoves)) {
